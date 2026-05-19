@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>استخراج المدينة والمنطقة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --g:#00e676;--gd:#00c853;--gdim:rgba(0,230,118,.10);--gg:rgba(0,230,118,.3);
+  --bg:#0a0a0a;--s1:#111;--s2:#181818;--s3:#222;
+  --bd:rgba(0,230,118,.18);--tx:#f0f0f0;--mu:#777;
+  --re:#ff4d4d;--redim:rgba(255,77,77,.1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Cairo',sans-serif;
+  background:var(--bg);
+  color:var(--tx);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:1.5rem 1rem 3rem;
+  background-image:
+    radial-gradient(ellipse 70% 40% at 50% 0%,rgba(0,230,118,.07) 0%,transparent 70%),
+    repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(0,230,118,.025) 39px,rgba(0,230,118,.025) 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(0,230,118,.025) 39px,rgba(0,230,118,.025) 40px);
+}
+
+/* HEADER */
+.hdr{text-align:center;margin-bottom:2rem;animation:fup .6s ease both}
+.hdr h1{font-size:clamp(1.2rem,4vw,1.7rem);font-weight:900;color:#fff;line-height:1.35}
+.hdr h1 em{color:var(--g);font-style:normal}
+.hdr small{color:var(--mu);font-size:.8rem;display:block;margin-top:.35rem}
+
+/* CARD */
+.card{
+  width:100%;max-width:560px;
+  background:var(--s1);
+  border:1px solid var(--bd);
+  border-radius:20px;
+  padding:2rem 1.8rem;
+  box-shadow:0 0 80px rgba(0,230,118,.05),0 24px 64px rgba(0,0,0,.55);
+  animation:fup .65s ease .1s both;
+}
+
+/* TEXTAREA */
+.lbl{font-size:.78rem;font-weight:700;color:var(--g);letter-spacing:.06em;display:block;margin-bottom:.5rem}
+textarea{
+  width:100%;background:var(--s2);border:1.5px solid var(--bd);border-radius:12px;
+  color:var(--tx);font-family:'Cairo',sans-serif;font-size:1rem;
+  padding:.9rem 1rem;outline:none;resize:vertical;min-height:110px;
+  transition:border-color .2s,box-shadow .2s;line-height:1.6;
+}
+textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px var(--gg)}
+textarea::placeholder{color:var(--mu)}
+
+/* BTN */
+.btn{
+  width:100%;margin-top:1.1rem;
+  background:var(--g);color:#000;
+  font-family:'Cairo',sans-serif;font-size:1rem;font-weight:900;
+  border:none;border-radius:12px;padding:1rem;cursor:pointer;
+  transition:background .2s,transform .15s,box-shadow .2s;
+  position:relative;overflow:hidden;
+}
+.btn:hover:not(:disabled){background:var(--gd);box-shadow:0 4px 22px var(--gg);transform:translateY(-1px)}
+.btn:active:not(:disabled){transform:translateY(0)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* LOADER */
+.loader{display:none;flex-direction:column;align-items:center;gap:.9rem;padding:1.8rem 0 .5rem}
+.loader.on{display:flex}
+.spin{width:44px;height:44px;border:3px solid var(--s3);border-top-color:var(--g);border-radius:50%;animation:spin .75s linear infinite}
+.ltxt{color:var(--mu);font-size:.88rem;animation:blink 1.3s ease-in-out infinite}
+
+/* RESULT */
+.res{
+  display:none;margin-top:1.4rem;
+  border:1.5px solid var(--g);border-radius:14px;overflow:hidden;
+  animation:fup .4s ease both;
+  box-shadow:0 0 28px rgba(0,230,118,.12);
+}
+.res.on{display:block}
+.res-head{
+  background:var(--gdim);padding:.65rem 1.1rem;
+  display:flex;align-items:center;gap:.5rem;
+  color:var(--g);font-weight:700;font-size:.82rem;
+  border-bottom:1px solid var(--bd);
+}
+.res-body{padding:0 1.2rem}
+.res-row{
+  display:flex;align-items:center;gap:.9rem;
+  padding:.85rem 0;
+}
+.res-row:not(:last-child){border-bottom:1px solid rgba(255,255,255,.05)}
+.res-lbl{font-size:.75rem;font-weight:700;color:var(--mu);width:60px;flex-shrink:0;text-align:right}
+.res-val{font-size:1.15rem;font-weight:900;color:#fff;flex:1}
+.chip{
+  background:var(--gdim);border:1px solid var(--bd);
+  color:var(--g);font-size:.68rem;font-weight:700;
+  padding:.18rem .55rem;border-radius:20px;white-space:nowrap;
+}
+
+/* COPY BTN */
+.copy-row{
+  padding:.7rem 1.2rem;background:rgba(0,0,0,.2);
+  display:flex;gap:.6rem;justify-content:flex-end;
+}
+.cbtn{
+  background:transparent;border:1px solid var(--bd);color:var(--g);
+  font-family:'Cairo',sans-serif;font-size:.75rem;font-weight:700;
+  padding:.3rem .9rem;border-radius:8px;cursor:pointer;
+  transition:background .2s;
+}
+.cbtn:hover{background:var(--gdim)}
+
+/* ERROR */
+.err{
+  display:none;margin-top:1.1rem;
+  background:var(--redim);border:1px solid rgba(255,77,77,.28);
+  border-radius:10px;padding:.9rem 1.1rem;
+  color:var(--re);font-size:.85rem;line-height:1.65;
+  animation:fup .3s ease both;
+}
+.err.on{display:block}
+.err strong{display:block;margin-bottom:.25rem;font-size:.92rem}
+
+/* SHEET STATUS */
+.sstat{
+  font-size:.75rem;text-align:center;color:var(--mu);
+  margin-bottom:1.1rem;display:flex;align-items:center;justify-content:center;gap:.45rem;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mu);flex-shrink:0}
+.dot.ok{background:var(--g);box-shadow:0 0 6px var(--g);animation:blink 2s infinite}
+.dot.fail{background:var(--re)}
+.dot.loading{background:#ffd740;animation:blink 1s infinite}
+
+/* ANIMATIONS */
+@keyframes fup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+@media(max-width:480px){.card{padding:1.3rem 1.1rem}.res-val{font-size:1rem}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <h1>استخراج <em>المدينة والمنطقة</em></h1>
+  <small>من عنوان العميل • مدعوم بـ Gemini AI</small>
+</div>
+
+<div class="card">
+
+  <!-- Sheet status -->
+  <div class="sstat" id="sstat">
+    <div class="dot loading" id="sdot"></div>
+    <span id="stxt">جاري تحميل بيانات المناطق...</span>
+  </div>
+
+  <!-- Input -->
+  <label class="lbl" for="addr">📍 عنوان العميل الكامل</label>
+  <textarea id="addr" placeholder="مثال: شارع التحرير، بجوار مسجد النور، المعادي، القاهرة..."></textarea>
+
+  <!-- Button -->
+  <button class="btn" id="xbtn" onclick="extract(event)" disabled>
+    🔍 استخراج المدينة والمنطقة
+  </button>
+
+  <!-- Loader -->
+  <div class="loader" id="loader">
+    <div class="spin"></div>
+    <span class="ltxt" id="ltxt">جاري التحليل...</span>
+  </div>
+
+  <!-- Result -->
+  <div class="res" id="resBox">
+    <div class="res-head">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+      تم استخراج البيانات بنجاح
+    </div>
+    <div class="res-body">
+      <div class="res-row">
+        <span class="res-lbl">المدينة</span>
+        <span class="res-val" id="rCity">—</span>
+        <span class="chip">✓ من الشيت</span>
+      </div>
+      <div class="res-row">
+        <span class="res-lbl">المنطقة</span>
+        <span class="res-val" id="rArea">—</span>
+        <span class="chip">✓ من الشيت</span>
+      </div>
+    </div>
+    <div class="copy-row">
+      <button class="cbtn" onclick="copyResult()">📋 نسخ النتيجة</button>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="err" id="errBox">
+    <strong>⚠️ حدث خطأ</strong>
+    <span id="errTxt"></span>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  CONFIG — hardcoded
+// ═══════════════════════════════════════════
+const GEMINI_KEY = "AIzaSyDhHKYrCh-8p9-R4m-ATfYM3KB0lGa_Tvo";
+const SHEET_ID   = "1p_Ph1p4lURCjAFNYKJFC-hfFDiFyIuuR";
+
+// Multiple URL strategies to try
+const SHEET_URLS = [
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/pub?output=csv`,
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/pub?output=csv&gid=0`,
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0`,
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`,
+];
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let sheetData = []; // [{city, area}]
+let sheetLoaded = false;
+
+// ═══════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', loadSheet);
+
+async function loadSheet() {
+  setStat('loading','جاري تحميل بيانات المناطق...');
+  let lastErr = '';
+
+  for (const url of SHEET_URLS) {
+    try {
+      const resp = await fetch(url, {mode:'cors'});
+      if (!resp.ok) { lastErr = `HTTP ${resp.status} من ${url}`; continue; }
+      const text = await resp.text();
+      if (!text || text.includes('<!DOCTYPE')) { lastErr = 'الرابط يرجع HTML مش CSV'; continue; }
+
+      const rows = parseCSV(text);
+      if (rows.length === 0) { lastErr = 'الشيت فارغ أو الأعمدة مش متعرفة'; continue; }
+
+      sheetData = rows;
+      sheetLoaded = true;
+      setStat('ok', `✅ ${rows.length} منطقة محملة`);
+      document.getElementById('xbtn').disabled = false;
+      return;
+    } catch(e) {
+      lastErr = e.message;
+    }
+  }
+
+  // All URLs failed
+  sheetLoaded = false;
+  setStat('fail','❌ فشل تحميل الشيت — ' + lastErr.slice(0,80));
+  showErr(
+    `فشل تحميل Google Sheet تلقائياً.\n\n` +
+    `السبب: ${lastErr}\n\n` +
+    `لحل المشكلة:\n` +
+    `1. افتح الشيت على Google Sheets\n` +
+    `2. File → Share → Publish to web\n` +
+    `3. اختر "Comma-separated values (.csv)"\n` +
+    `4. اضغط Publish وانسخ الرابط الناتج\n` +
+    `5. تواصل معنا برابط الـ CSV الجديد`
+  );
+}
+
+// ═══════════════════════════════════════════
+//  CSV PARSER — smart column detection
+// ═══════════════════════════════════════════
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) return [];
+
+  const headers = splitLine(lines[0]).map(h =>
+    h.replace(/['"]/g,'').trim().toLowerCase()
+      .replace(/[\u064B-\u065F]/g,'')   // remove tashkeel from headers
+  );
+
+  // Flexible column detection
+  const CITY_NAMES = ['city','المدينه','المدينة','مدينة','مدينه','city name','governorate','محافظة','محافظه'];
+  const AREA_NAMES = ['area','المنطقه','المنطقة','منطقة','منطقه','region','district','حي','area name'];
+
+  let ci = -1, ai = -1;
+  for (let i = 0; i < headers.length; i++) {
+    const h = headers[i].replace(/\s/g,'');
+    if (ci === -1 && CITY_NAMES.some(n => h.includes(n.replace(/\s/g,'')))) ci = i;
+    if (ai === -1 && AREA_NAMES.some(n => h.includes(n.replace(/\s/g,'')))) ai = i;
+  }
+
+  // Fallback: if we have exactly 2 columns, assume city=0, area=1
+  if ((ci === -1 || ai === -1) && headers.length === 2) { ci = 0; ai = 1; }
+  // Fallback: first two meaningful cols
+  if ((ci === -1 || ai === -1) && headers.length >= 2) { ci = 0; ai = 1; }
+
+  if (ci === -1 || ai === -1) return [];
+
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = splitLine(lines[i]);
+    const city = (cols[ci] || '').replace(/['"]/g,'').trim();
+    const area = (cols[ai] || '').replace(/['"]/g,'').trim();
+    if (city && area) rows.push({city, area});
+  }
+  return rows;
+}
+
+function splitLine(line) {
+  const r = []; let cur = '', q = false;
+  for (const c of line) {
+    if (c === '"') { q = !q; continue; }
+    if (c === ',' && !q) { r.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  r.push(cur);
+  return r;
+}
+
+// ═══════════════════════════════════════════
+//  ARABIC NORMALIZE
+// ═══════════════════════════════════════════
+function norm(s) {
+  if (!s) return '';
+  return s
+    .replace(/[\u064B-\u065F\u0670]/g,'')
+    .replace(/[أإآا]/g,'ا')
+    .replace(/ة/g,'ه')
+    .replace(/ى/g,'ي')
+    .replace(/[.,،؛:!؟?()[\]{}'"]/g,'')
+    .replace(/\s+/g,' ')
+    .trim().toLowerCase();
+}
+
+// ═══════════════════════════════════════════
+//  VALIDATE: find exact/fuzzy match in sheet
+// ═══════════════════════════════════════════
+function findInSheet(city, area) {
+  const nc = norm(city), na = norm(area);
+  // 1. exact both
+  let m = sheetData.find(r => norm(r.city)===nc && norm(r.area)===na);
+  if (m) return m;
+  // 2. city exact, area partial
+  m = sheetData.find(r => norm(r.city)===nc &&
+    (norm(r.area).includes(na) || na.includes(norm(r.area))));
+  if (m) return m;
+  // 3. city partial, area exact
+  m = sheetData.find(r =>
+    (norm(r.city).includes(nc) || nc.includes(norm(r.city))) &&
+    norm(r.area)===na);
+  if (m) return m;
+  // 4. both partial
+  m = sheetData.find(r =>
+    (norm(r.city).includes(nc) || nc.includes(norm(r.city))) &&
+    (norm(r.area).includes(na) || na.includes(norm(r.area))));
+  return m || null;
+}
+
+// ═══════════════════════════════════════════
+//  FUZZY FALLBACK
+// ═══════════════════════════════════════════
+function fuzzy(address) {
+  const na = norm(address);
+  let best = null, top = -1;
+  for (const r of sheetData) {
+    let sc = 0;
+    const nc = norm(r.city), nr = norm(r.area);
+    if (na.includes(nc)) sc += 4;
+    if (na.includes(nr)) sc += 5;
+    na.split(' ').forEach(t => {
+      if (t.length > 1 && nc.includes(t)) sc += 1;
+      if (t.length > 1 && nr.includes(t)) sc += 2;
+    });
+    if (sc > top) { top = sc; best = r; }
+  }
+  return best;
+}
+
+// ═══════════════════════════════════════════
+//  GEMINI CALL
+// ═══════════════════════════════════════════
+async function callGemini(address, retry = false) {
+  const list = sheetData.map(r => `${r.city} | ${r.area}`).join('\n');
+  const base = `أنت مساعد متخصص في تحديد المدينة والمنطقة من عناوين العملاء في مصر.
+
+عنوان العميل:
+${address}
+
+القائمة المسموح بها فقط (مدينة | منطقة):
+${list}
+
+قواعد صارمة:
+- اختر CITY و AREA من القائمة فقط — حرفياً كما هي مكتوبة.
+- لا تخترع أي اسم.
+- لا ترجع null أو فارغ.
+- المنطقة يجب أن تكون تابعة لنفس المدينة في القائمة.
+- لو العنوان غير واضح، اختر أقرب منطق من القائمة.
+- أرجع JSON فقط بدون شرح.
+
+{"city":"...","area":"..."}`;
+
+  const prompt = retry
+    ? base + '\n\nتحذير: اختر حرفياً من القائمة فقط. لا تعدّل أي اسم.'
+    : base;
+
+  const models = ['gemini-2.0-flash','gemini-1.5-flash','gemini-1.5-flash-latest'];
+  let lastErr = '';
+
+  for (const model of models) {
+    try {
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
+        {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            contents:[{parts:[{text:prompt}]}],
+            generationConfig:{temperature:0.05,maxOutputTokens:150}
+          })
+        }
+      );
+      if (resp.status === 404) { lastErr = `model ${model} not found`; continue; }
+      if (!resp.ok) {
+        const e = await resp.json().catch(()=>({}));
+        throw new Error(e.error?.message || `HTTP ${resp.status}`);
+      }
+      const data = await resp.json();
+      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      return parseJSON(raw);
+    } catch(e) {
+      lastErr = e.message;
+      if (!e.message.includes('not found') && !e.message.includes('404')) throw e;
+    }
+  }
+  throw new Error('Gemini API: ' + lastErr);
+}
+
+function parseJSON(txt) {
+  txt = txt.replace(/```json|```/gi,'').trim();
+  try { return JSON.parse(txt); } catch(_){}
+  const m = txt.match(/\{[\s\S]*?\}/);
+  if (m) { try { return JSON.parse(m[0]); } catch(_){} }
+  throw new Error('لم يتم استخراج JSON من رد Gemini');
+}
+
+// ═══════════════════════════════════════════
+//  MAIN
+// ═══════════════════════════════════════════
+async function extract(ev) {
+  const addr = document.getElementById('addr').value.trim();
+  if (!addr) { showErr('الرجاء كتابة عنوان العميل أولاً.'); return; }
+  if (!sheetLoaded) { showErr('بيانات الشيت لم تُحمَّل بعد.'); return; }
+
+  hideRes(); hideErr();
+  showLoad('جاري إرسال العنوان إلى Gemini...');
+  document.getElementById('xbtn').disabled = true;
+
+  try {
+    // Attempt 1
+    setLtxt('جاري تحليل العنوان...');
+    let parsed, matched;
+
+    try {
+      parsed  = await callGemini(addr, false);
+      matched = findInSheet(parsed.city, parsed.area);
+    } catch(e) { /* will retry */ }
+
+    // Attempt 2 — stronger
+    if (!matched) {
+      setLtxt('جاري إعادة المحاولة...');
+      try {
+        parsed  = await callGemini(addr, true);
+        matched = findInSheet(parsed.city, parsed.area);
+      } catch(e) { /* fall to fuzzy */ }
+    }
+
+    // Fallback fuzzy
+    if (!matched) {
+      setLtxt('جاري البحث عن أقرب تطابق...');
+      matched = fuzzy(addr);
+    }
+
+    if (!matched) throw new Error('لم يتم إيجاد تطابق في بيانات المناطق المتاحة.');
+
+    hideLoad();
+    showRes(matched.city, matched.area);
+  } catch(e) {
+    hideLoad();
+    showErr(e.message);
+  } finally {
+    document.getElementById('xbtn').disabled = false;
+  }
+}
+
+// ═══════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════
+function setStat(state, txt) {
+  const d = document.getElementById('sdot');
+  d.className = 'dot ' + (state==='ok'?'ok':state==='fail'?'fail':'loading');
+  document.getElementById('stxt').textContent = txt;
+}
+function showLoad(t){document.getElementById('loader').classList.add('on');setLtxt(t)}
+function hideLoad(){document.getElementById('loader').classList.remove('on')}
+function setLtxt(t){document.getElementById('ltxt').textContent=t}
+function showRes(c,a){
+  document.getElementById('rCity').textContent=c;
+  document.getElementById('rArea').textContent=a;
+  document.getElementById('resBox').classList.add('on');
+}
+function hideRes(){document.getElementById('resBox').classList.remove('on')}
+function showErr(m){document.getElementById('errTxt').textContent=m;document.getElementById('errBox').classList.add('on')}
+function hideErr(){document.getElementById('errBox').classList.remove('on')}
+
+function copyResult(){
+  const c=document.getElementById('rCity').textContent;
+  const a=document.getElementById('rArea').textContent;
+  navigator.clipboard.writeText(`المدينة: ${c}\nالمنطقة: ${a}`)
+    .then(()=>{
+      const b=document.querySelector('.cbtn');
+      b.textContent='✅ تم النسخ!';
+      setTimeout(()=>b.textContent='📋 نسخ النتيجة',1800);
+    });
+}
+
+// Ctrl+Enter shortcut
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('addr').addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) extract(e);
+  });
+});
+</script>
+</body>
+</html>
